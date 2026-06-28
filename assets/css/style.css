@@ -1,0 +1,479 @@
+/* ==========================================================================
+   DualStack — main stylesheet
+   --------------------------------------------------------------------------
+   Design concept: the whole site borrows the visual language of a code
+   editor — a tab strip for navigation, lesson cards that look like file
+   panes with their own "filename" tab, and line-numbered code blocks.
+   Organised top-to-bottom as: tokens → reset → layout → components → pages
+   → responsive → motion/accessibility.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------- */
+/* 1. Design tokens                                                        */
+/* ---------------------------------------------------------------------- */
+:root {
+    /* Dark theme (default) */
+    --bg: #11131a;
+    --bg-elevated: #161924;
+    --surface: #1b1e2c;
+    --surface-2: #232843;
+    --border: #2b2f47;
+    --text: #e7e6f2;
+    --text-muted: #9a9cb8;
+    --text-faint: #6c6e88;
+
+    --accent-py: #4fb6e8;
+    --accent-py-2: #f4c542;
+    --accent-php: #a07cf0;
+    --accent-success: #5fd99c;
+    --accent-danger: #f2697e;
+
+    --shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 6px 16px -6px rgba(0, 0, 0, 0.4);
+    --radius-sm: 6px;
+    --radius: 12px;
+    --radius-lg: 18px;
+
+    --font-display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+    --container: 1140px;
+    --nav-h: 64px;
+}
+
+[data-theme="light"] {
+    --bg: #f5f4fb;
+    --bg-elevated: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #eef0fb;
+    --border: #dcdbec;
+    --text: #1b1d29;
+    --text-muted: #5b5d76;
+    --text-faint: #8587a3;
+
+    --accent-py: #1781b5;
+    --accent-py-2: #a87a05;
+    --accent-php: #6e44d6;
+    --accent-success: #1f9d63;
+    --accent-danger: #cf2e4c;
+
+    --shadow: 0 16px 40px -18px rgba(40, 35, 80, 0.22);
+    --shadow-sm: 0 6px 16px -8px rgba(40, 35, 80, 0.18);
+}
+
+/* ---------------------------------------------------------------------- */
+/* 2. Reset & base                                                         */
+/* ---------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body, h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img { max-width: 100%; display: block; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .25s ease, color .25s ease;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.25; }
+
+p { color: var(--text-muted); }
+.lesson__explanation p, .exercise-box p { color: var(--text); }
+
+code, pre { font-family: var(--font-mono); }
+:not(pre) > code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: .12em .4em;
+    font-size: .88em;
+    color: var(--accent-py-2);
+}
+
+.skip-link {
+    position: absolute; left: -9999px; top: 0;
+    background: var(--accent-py); color: #08111a; padding: .6rem 1rem; z-index: 200;
+}
+.skip-link:focus { left: 1rem; top: 1rem; border-radius: var(--radius-sm); }
+
+:focus-visible {
+    outline: 2px solid var(--accent-py);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.container { max-width: var(--container); margin: 0 auto; padding: 0 1.5rem; }
+section { padding: 4rem 0; }
+
+.eyebrow {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent-py);
+}
+.section-head { max-width: 640px; margin-bottom: 2.5rem; }
+.section-head h2 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); margin: .5rem 0 .6rem; }
+
+/* ---------------------------------------------------------------------- */
+/* 3. Buttons                                                              */
+/* ---------------------------------------------------------------------- */
+.btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font-family: var(--font-mono);
+    font-size: .92rem;
+    padding: .7rem 1.3rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+}
+.btn:hover { transform: translateY(-2px); border-color: var(--accent-py); }
+.btn:active { transform: translateY(0); }
+.btn--primary { background: var(--accent-py); border-color: var(--accent-py); color: #08111a; font-weight: 600; }
+.btn--primary:hover { background: var(--accent-py-2); border-color: var(--accent-py-2); }
+.btn--php { background: var(--accent-php); border-color: var(--accent-php); color: #0c0817; font-weight: 600; }
+.btn--php:hover { filter: brightness(1.1); }
+.btn--ghost:hover { background: var(--surface-2); }
+.btn--sm { padding: .45rem .85rem; font-size: .82rem; }
+
+/* ---------------------------------------------------------------------- */
+/* 4. Top navigation — "editor tab strip"                                  */
+/* ---------------------------------------------------------------------- */
+.topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+}
+.topbar__inner {
+    max-width: var(--container); margin: 0 auto; padding: 0 1.25rem;
+    height: var(--nav-h);
+    display: flex; align-items: center; gap: 1.25rem;
+}
+.brand {
+    font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem;
+    white-space: nowrap;
+}
+.brand__bracket { color: var(--accent-py); }
+.brand--small { font-size: .95rem; }
+
+.nav-toggle {
+    display: none; flex-direction: column; justify-content: center; gap: 4px;
+    background: none; border: none; width: 34px; height: 34px; margin-left: auto;
+}
+.nav-toggle span { display: block; width: 100%; height: 2px; background: var(--text); border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+
+.tabnav { flex: 1; overflow-x: auto; }
+.tabnav__list { display: flex; gap: 2px; }
+.tab {
+    display: flex; align-items: center; gap: .45rem;
+    padding: .9rem 1rem;
+    font-family: var(--font-mono); font-size: .86rem;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.tab:hover { color: var(--text); background: var(--surface); }
+.tab__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); transition: background-color .18s ease; }
+.tab__ext { color: var(--text-faint); }
+.tab--active { color: var(--text); border-color: var(--accent-py); background: var(--surface); }
+.tab--active .tab__dot { background: var(--accent-success); }
+
+.topbar__tools { display: flex; align-items: center; gap: .75rem; }
+
+/* Search */
+.search { position: relative; display: flex; align-items: center; gap: .5rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+    padding: .45rem .9rem; color: var(--text-faint); width: 200px; transition: width .2s ease, border-color .2s ease; }
+.search:focus-within { width: 260px; border-color: var(--accent-py); }
+.search input { background: none; border: none; color: var(--text); width: 100%; font-size: .85rem; }
+.search input::placeholder { color: var(--text-faint); }
+.search__results {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 320px;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); max-height: 360px; overflow-y: auto; z-index: 150;
+}
+.search__result {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .65rem .9rem; font-size: .88rem; color: var(--text);
+    border-bottom: 1px solid var(--border);
+}
+.search__result:last-child { border-bottom: none; }
+.search__result:hover, .search__result.is-active { background: var(--surface-2); }
+.search__result-badge {
+    font-family: var(--font-mono); font-size: .68rem; padding: .15em .5em; border-radius: 4px;
+    background: var(--surface-2); color: var(--accent-py); flex-shrink: 0;
+}
+.search__result-badge--php { color: var(--accent-php); }
+.search__empty { padding: .9rem; color: var(--text-faint); font-size: .85rem; }
+
+/* Theme toggle */
+.theme-toggle {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+    width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+    color: var(--accent-py-2); flex-shrink: 0; transition: border-color .18s ease, transform .18s ease;
+}
+.theme-toggle:hover { border-color: var(--accent-py); transform: rotate(15deg); }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ---------------------------------------------------------------------- */
+/* 5. Hero (home page)                                                     */
+/* ---------------------------------------------------------------------- */
+.hero { padding: 4.5rem 0 3rem; }
+.hero__grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; }
+.hero__eyebrow { display: inline-flex; align-items: center; gap: .5rem; }
+.hero h1 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); margin: .9rem 0 1rem; letter-spacing: -.01em; }
+.hero h1 .accent-py { color: var(--accent-py); }
+.hero h1 .accent-php { color: var(--accent-php); }
+.hero p.lede { font-size: 1.08rem; max-width: 480px; margin-bottom: 2rem; }
+.hero__ctas { display: flex; gap: .9rem; flex-wrap: wrap; }
+
+/* terminal mock used as the hero "signature" element */
+.terminal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow); overflow: hidden;
+}
+.terminal__bar { display: flex; align-items: center; gap: .5rem; padding: .7rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.terminal__dots { display: flex; gap: 6px; }
+.terminal__dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.terminal__dots i:nth-child(1) { background: #f2697e; }
+.terminal__dots i:nth-child(2) { background: #f4c542; }
+.terminal__dots i:nth-child(3) { background: #5fd99c; }
+.terminal__title { margin-left: .4rem; font-family: var(--font-mono); font-size: .78rem; color: var(--text-faint); }
+.terminal__body { padding: 1.4rem 1.5rem; font-family: var(--font-mono); font-size: .92rem; min-height: 230px; }
+.terminal__line { color: var(--text-faint); margin-bottom: .55rem; }
+.terminal__prompt { color: var(--accent-success); }
+.terminal__output { color: var(--text); white-space: pre-wrap; }
+.terminal__cursor { display: inline-block; width: 8px; height: 1.1em; background: var(--accent-py); vertical-align: -2px; animation: blink 1s step-end infinite; }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------------------------------------------------------------------- */
+/* 6. Cards (home features, about, exercises grid)                        */
+/* ---------------------------------------------------------------------- */
+.cards { display: grid; gap: 1.4rem; }
+.cards--2 { grid-template-columns: repeat(2, 1fr); }
+.cards--3 { grid-template-columns: repeat(3, 1fr); }
+
+.card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.6rem; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.card:hover { transform: translateY(-4px); border-color: var(--accent-py); box-shadow: var(--shadow-sm); }
+.card__icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; font-family: var(--font-mono); font-weight: 600; }
+.card h3 { font-size: 1.08rem; margin-bottom: .5rem; }
+.card p { font-size: .94rem; }
+
+.lang-card { display: block; padding: 2rem; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); position: relative; overflow: hidden; transition: transform .22s ease, box-shadow .22s ease; }
+.lang-card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
+.lang-card::before { content: ''; position: absolute; inset: 0; opacity: .07; pointer-events: none; }
+.lang-card--py::before { background: linear-gradient(135deg, var(--accent-py), var(--accent-py-2)); }
+.lang-card--php::before { background: linear-gradient(135deg, var(--accent-php), #5c3fb0); }
+.lang-card__tag { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; }
+.lang-card--py .lang-card__tag { color: var(--accent-py); }
+.lang-card--php .lang-card__tag { color: var(--accent-php); }
+.lang-card h3 { font-size: 1.5rem; margin: .5rem 0 .7rem; }
+.lang-card p { margin-bottom: 1.3rem; }
+.lang-card__cta { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--font-mono); font-size: .9rem; color: var(--text); }
+.lang-card__cta svg { transition: transform .18s ease; }
+.lang-card:hover .lang-card__cta svg { transform: translateX(4px); }
+
+/* ---------------------------------------------------------------------- */
+/* 7. Lesson cards (Python / PHP tutorial pages)                          */
+/* ---------------------------------------------------------------------- */
+.tutorial-head { padding: 3rem 0 1rem; }
+.tutorial-head h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); margin: .6rem 0 .7rem; }
+.tutorial-head p { max-width: 600px; }
+
+.progress-bar-wrap { margin-top: 1.6rem; }
+.progress-bar-wrap__label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: .78rem; color: var(--text-faint); margin-bottom: .4rem; }
+.progress-bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.progress-bar__fill { height: 100%; width: 0%; border-radius: 999px; transition: width .4s ease; }
+.progress-bar__fill--py { background: linear-gradient(90deg, var(--accent-py), var(--accent-py-2)); }
+.progress-bar__fill--php { background: linear-gradient(90deg, var(--accent-php), #c79bff); }
+
+.lessons-list { display: flex; flex-direction: column; gap: 1rem; padding: 2rem 0 4rem; }
+
+.lesson {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; transition: border-color .2s ease;
+    scroll-margin-top: calc(var(--nav-h) + 1rem);
+}
+.lesson:target, .lesson.is-highlighted { border-color: var(--accent-py); }
+.lesson--php:target, .lesson--php.is-highlighted { border-color: var(--accent-php); }
+
+.lesson__head {
+    width: 100%; display: flex; align-items: center; gap: .9rem;
+    background: none; border: none; color: var(--text); text-align: left;
+    padding: 1.1rem 1.3rem;
+}
+.lesson__tabicon {
+    font-family: var(--font-mono); font-size: .8rem; color: var(--bg);
+    background: var(--accent-py); width: 28px; height: 28px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.lesson--php .lesson__tabicon { background: var(--accent-php); }
+.lesson__filename { font-family: var(--font-mono); font-size: .82rem; color: var(--text-faint); display: none; }
+.lesson__title { font-family: var(--font-display); font-weight: 600; font-size: 1.04rem; flex: 1; }
+.lesson__done { width: 18px; height: 18px; accent-color: var(--accent-success); cursor: pointer; flex-shrink: 0; }
+.lesson__chev { color: var(--text-faint); transition: transform .25s ease; flex-shrink: 0; }
+.lesson.is-open .lesson__chev { transform: rotate(180deg); }
+
+.lesson__body { max-height: 0; overflow: hidden; transition: max-height .35s ease; padding: 0 1.3rem; }
+.lesson.is-open .lesson__body { padding-bottom: 1.5rem; }
+.lesson__explanation { margin-bottom: 1.1rem; }
+.lesson__explanation p { margin-bottom: .7rem; }
+.lesson__explanation p:last-child { margin-bottom: 0; }
+
+.lesson__desc { font-size: .92rem; background: var(--surface-2); border-left: 3px solid var(--accent-py); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: .8rem 1rem; margin: 0 0 1.2rem; }
+.lesson--php .lesson__desc { border-left-color: var(--accent-php); }
+.lesson__desc-label { display: block; font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin-bottom: .3rem; }
+
+.exercise-box { background: var(--surface-2); border: 1px dashed var(--border); border-radius: var(--radius); padding: 1.1rem 1.3rem; margin-top: 1.2rem; }
+.exercise-box__label { font-family: var(--font-mono); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-success); margin-bottom: .4rem; }
+
+/* Code blocks */
+.code-block { border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-bottom: 1rem; }
+.code-block__bar { display: flex; align-items: center; gap: .6rem; background: var(--surface-2); padding: .5rem .8rem; }
+.code-block__dots { display: flex; gap: 5px; }
+.code-block__dots i { width: 9px; height: 9px; border-radius: 50%; }
+.code-block__dots i:nth-child(1) { background: #f2697e; }
+.code-block__dots i:nth-child(2) { background: #f4c542; }
+.code-block__dots i:nth-child(3) { background: #5fd99c; }
+.code-block__file { font-family: var(--font-mono); font-size: .75rem; color: var(--text-faint); }
+.code-block__copy {
+    margin-left: auto; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+    font-family: var(--font-mono); font-size: .72rem; padding: .3rem .65rem; border-radius: 5px;
+    transition: border-color .18s ease, color .18s ease;
+}
+.code-block__copy:hover { border-color: var(--accent-py); color: var(--text); }
+.code-block__copy.is-copied { border-color: var(--accent-success); color: var(--accent-success); }
+.code-block pre { margin: 0 !important; border-radius: 0 !important; font-size: .87rem !important; }
+
+/* Prev/next */
+.lesson-pager { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0 3rem; }
+.pager-btn {
+    flex: 1; max-width: 320px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .25rem; transition: border-color .18s ease, transform .18s ease;
+}
+.pager-btn:hover { border-color: var(--accent-py); transform: translateY(-2px); }
+.pager-btn--next { text-align: right; margin-left: auto; }
+.pager-btn__label { font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); }
+.pager-btn__title { font-weight: 600; font-size: .95rem; }
+.pager-spacer { flex: 1; max-width: 320px; }
+
+/* ---------------------------------------------------------------------- */
+/* 8. Exercises page                                                      */
+/* ---------------------------------------------------------------------- */
+.exercise-filters { display: flex; gap: .6rem; margin-bottom: 2rem; flex-wrap: wrap; }
+.filter-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+    font-family: var(--font-mono); font-size: .82rem; padding: .5rem 1rem; border-radius: 999px;
+    transition: all .18s ease;
+}
+.filter-btn:hover { border-color: var(--accent-py); color: var(--text); }
+.filter-btn.is-active { background: var(--accent-py); border-color: var(--accent-py); color: #08111a; }
+
+.challenge-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.4rem; }
+.challenge {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;
+}
+.challenge__top { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
+.challenge__lang { font-family: var(--font-mono); font-size: .72rem; padding: .25em .65em; border-radius: 5px; flex-shrink: 0; }
+.challenge__lang--python { background: rgba(79, 182, 232, .15); color: var(--accent-py); }
+.challenge__lang--php { background: rgba(160, 124, 240, .15); color: var(--accent-php); }
+.challenge__diff { font-family: var(--font-mono); font-size: .72rem; color: var(--text-faint); }
+.challenge h3 { font-size: 1.08rem; }
+.challenge__prompt { font-size: .94rem; }
+.expected-output { background: var(--surface-2); border-radius: var(--radius-sm); padding: .8rem 1rem; }
+.expected-output__label { font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; color: var(--text-faint); margin-bottom: .4rem; display: block; }
+.expected-output pre { margin: 0; font-size: .85rem; color: var(--accent-success); white-space: pre-wrap; }
+.solution { display: none; }
+.solution.is-visible { display: block; }
+.show-solution-btn { align-self: flex-start; }
+
+/* ---------------------------------------------------------------------- */
+/* 9. About page                                                          */
+/* ---------------------------------------------------------------------- */
+.about-hero { padding: 3.5rem 0 1rem; }
+.about-hero h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); margin: .7rem 0 1rem; max-width: 700px; }
+.about-hero p.lede { max-width: 620px; font-size: 1.05rem; }
+.steps { display: flex; flex-direction: column; gap: 1.1rem; }
+.step { display: flex; gap: 1.1rem; }
+.step__num { font-family: var(--font-mono); font-weight: 600; color: var(--accent-py); flex-shrink: 0; width: 2.4rem; }
+.step h3 { font-size: 1rem; margin-bottom: .3rem; }
+.step p { font-size: .94rem; margin: 0; }
+
+/* ---------------------------------------------------------------------- */
+/* 10. Footer + back to top                                               */
+/* ---------------------------------------------------------------------- */
+.site-footer { border-top: 1px solid var(--border); padding: 2.2rem 0; margin-top: 2rem; }
+.site-footer__inner { max-width: var(--container); margin: 0 auto; padding: 0 1.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.site-footer p { font-size: .9rem; }
+.site-footer__links { display: flex; gap: 1.2rem; font-size: .88rem; }
+.site-footer__links a:hover { color: var(--accent-py); }
+.site-footer__meta { width: 100%; font-size: .78rem; color: var(--text-faint); }
+
+.back-to-top {
+    position: fixed; bottom: 1.6rem; right: 1.6rem; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--accent-py); color: #08111a; border: none; box-shadow: var(--shadow-sm);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transform: translateY(10px);
+    transition: opacity .2s ease, transform .2s ease; z-index: 90;
+}
+.back-to-top.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+/* ---------------------------------------------------------------------- */
+/* 11. Responsive                                                         */
+/* ---------------------------------------------------------------------- */
+@media (max-width: 980px) {
+    .hero__grid { grid-template-columns: 1fr; gap: 2.5rem; }
+    .cards--3 { grid-template-columns: repeat(2, 1fr); }
+    .challenge-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+    .nav-toggle { display: flex; }
+    .topbar__inner { flex-wrap: wrap; height: auto; padding: .8rem 1.25rem; }
+    .tabnav {
+        order: 3; width: 100%; flex-basis: 100%;
+        max-height: 0; overflow: hidden; transition: max-height .25s ease;
+    }
+    .tabnav.is-open { max-height: 320px; overflow-y: auto; }
+    .tabnav__list { flex-direction: column; padding: .5rem 0; }
+    .tab { padding: .8rem .4rem; border-bottom: 1px solid var(--border); border-left: 2px solid transparent; }
+    .tab--active { border-left-color: var(--accent-py); border-bottom-color: var(--border); }
+    .search { width: 140px; }
+    .search:focus-within { width: 180px; }
+    .search__results { width: calc(100vw - 2.5rem); right: -1rem; }
+
+    .cards--2, .cards--3 { grid-template-columns: 1fr; }
+    .lesson-pager { flex-direction: column; }
+    .pager-btn--next { text-align: left; }
+}
+
+@media (max-width: 520px) {
+    .hero h1 { font-size: 1.9rem; }
+    section { padding: 2.6rem 0; }
+    .lesson__filename { display: none; }
+}
+
+/* ---------------------------------------------------------------------- */
+/* 12. Motion & accessibility                                             */
+/* ---------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
